@@ -1,0 +1,22 @@
+- name: Start RDP Tunnel
+  run: |
+    Start-Process .\ngrok\ngrok.exe -ArgumentList 'tcp 3389'
+
+- name: Enable RDP and Setup
+  run: |
+    Set-ItemProperty -Path 'HKLM:\System\CurrentControlSet\Control\Terminal Server' -name "fDenyTSConnections" -Value 0
+    Enable-NetFirewallRule -DisplayGroup "Remote Desktop"
+    net user runneradmin YourStrongPassword123
+
+- name: Wait for ngrok Tunnel to be Ready
+  run: |
+    Start-Sleep -Seconds 40
+
+- name: Get RDP Address
+  run: |
+    Invoke-RestMethod -Uri http://127.0.0.1:4040/api/tunnels > tunnels.json
+    $tunnels = Get-Content tunnels.json | ConvertFrom-Json
+    $publicUrl = $tunnels.tunnels[0].public_url
+    echo "RDP Address: $publicUrl"
+    echo "Username: runneradmin"
+    echo "Password: YourStrongPassword123"
